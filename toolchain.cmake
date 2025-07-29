@@ -1,0 +1,6 @@
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_C_COMPILER /home/emilyvs/Projects/testoc2r/riscv64-linux-musl-cross/bin/riscv64-linux-musl-gcc)
+set(CMAKE_CXX_COMPILER /home/emilyvs/Projects/testoc2r/riscv64-linux-musl-cross/bin/riscv64-linux-musl-g++)
+set(CMAKE_FIND_ROOT_PATH ./rootfs/)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

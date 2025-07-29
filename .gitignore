@@ -1,0 +1,12 @@
+.cache/clangd/index
+build
+Coverett
+oc2r
+riscv64-linux-musl-cross
+rootfs
+Makefile
+bootfs.squashfs
+compile_commands.json
+devices.py
+rootfs.cramfs
+tttt.musl
