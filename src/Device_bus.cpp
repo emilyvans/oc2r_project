@@ -1,5 +1,6 @@
 #include "Device_bus.hpp"
 #include "Device.hpp"
+#include "global.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include <vector>
 
 void Device_bus::refresh_device_list() {
+	start_profiling();
 	m_devices.clear();
 	this->send("{\"type\":\"list\"}");
 	cJSON *json = this->read();
@@ -36,41 +38,51 @@ void Device_bus::refresh_device_list() {
 	}
 
 	cJSON_Delete(json);
+	end_profiling();
 }
 
 std::string Device_bus::get_id_from_name(std::string name) {
+	start_profiling();
 	for (Generic_device device : m_devices) {
 		for (std::string device_name : device.get_names()) {
 			if (device_name == name) {
+				end_profiling();
 				return device.get_id();
 			}
 		}
 	}
+	end_profiling();
 	return "";
 }
 
 std::optional<Generic_device> Device_bus::get_device(std::string id) {
+	start_profiling();
 	for (uint32_t i = 0; i < m_devices.size(); i++) {
 		if (m_devices[i].id == id) {
+			end_profiling();
 			return m_devices[i];
 		}
 	}
+	end_profiling();
 	return std::nullopt;
 }
 
 std::optional<Redstone_relay_block>
 Device_bus::get_redstone_relay_block(const std::string id) {
+	start_profiling();
 	for (uint32_t i = 0; i < m_devices.size(); i++) {
 		Generic_device &device = m_devices[i];
 		if (device.id == id) {
 			for (std::string name : device.names) {
 				if (name == "oc2r:redstone_interface") {
+					end_profiling();
 					return Redstone_relay_block(device.bus, device.id,
 					                            device.names);
 				}
 			}
 		}
 	}
+	end_profiling();
 	return std::nullopt;
 }
 /*
@@ -142,6 +154,7 @@ cJSON *Device_bus::read() {
 */
 
 void Device_bus::send(const std::string &data) {
+	start_profiling();
 	if (!m_bus) {
 		std::cerr << "UART not open\n";
 		std::abort();
@@ -154,9 +167,11 @@ void Device_bus::send(const std::string &data) {
 	fwrite(&marker, 1, 1, m_bus);               // End marker
 
 	fflush(m_bus); // Force transmission over UART
+	end_profiling();
 }
 
 cJSON *Device_bus::read() {
+	start_profiling();
 	if (!m_bus)
 		return nullptr;
 
@@ -183,12 +198,14 @@ cJSON *Device_bus::read() {
 
 	// 3. Null-terminate for cJSON
 	buffer[len] = '\0';
+	end_profiling();
 
 	// 4. Parse JSON
 	return cJSON_Parse(buffer); // This is the only expensive part
 }
 
 std::unique_ptr<Device_bus> open_device_bus(const char *bus_path) {
+	start_profiling();
 	FILE *bus = fopen(bus_path, "rb+");
 	if (bus == NULL) {
 		std::cout << "could't open file: " << bus_path << "\n";
@@ -204,5 +221,6 @@ std::unique_ptr<Device_bus> open_device_bus(const char *bus_path) {
 	device_bus->m_bus = bus;
 	device_bus->path = bus_path;
 	device_bus->refresh_device_list();
+	end_profiling();
 	return device_bus;
 }

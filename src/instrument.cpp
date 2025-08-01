@@ -1,12 +1,14 @@
 #include "instrument.hpp"
 #include "Device.hpp"
 #include "cJSON.h"
+#include "global.hpp"
 #include <cstdint>
 #include <cstdlib>
 #include <vector>
 
 std::vector<Instrument>
 parse_instrument_json(const char *file_path, std::unique_ptr<Device_bus> &bus) {
+	start_profiling();
 	std::vector<Instrument> instruments;
 
 	std::string json_string;
@@ -67,6 +69,7 @@ parse_instrument_json(const char *file_path, std::unique_ptr<Device_bus> &bus) {
 		std::cout << "json file verions: " << version << " is not supported";
 	}
 
+	end_profiling();
 	return instruments;
 }
 
@@ -90,15 +93,18 @@ coloridx: 11
 */
 
 void Instrument::set_redstone() {
+	start_profiling();
 	for (Rank &rank : ranks) {
 		if (rank.dirty) {
 			block.set_bundled_outputs(rank.side, rank.redstone.data());
 			rank.dirty = false;
 		}
 	}
+	end_profiling();
 }
 
 void Instrument::activate() {
+	start_profiling();
 	for (uint32_t i = 0; i < ranks.size(); i++) {
 		Rank *rank = &ranks[i];
 
@@ -106,18 +112,22 @@ void Instrument::activate() {
 			255;
 		block.set_bundled_outputs(rank->side, rank->redstone.data());
 	}
+	end_profiling();
 }
 
 void Instrument::deactivate() {
+	start_profiling();
 	for (uint32_t i = 0; i < ranks.size(); i++) {
 		Rank *rank = &ranks[i];
 
 		rank->redstone[(uint32_t)Redstone_relay_block::color::Brown] = 0;
 		block.set_bundled_outputs(rank->side, rank->redstone.data());
 	}
+	end_profiling();
 }
 
 void Instrument::play_note(uint32_t note) {
+	start_profiling();
 	for (uint32_t i = 0; i < ranks.size(); i++) {
 		Rank *rank = &ranks[i];
 		if (rank->low_key <= note && note <= rank->high_key) {
@@ -128,9 +138,11 @@ void Instrument::play_note(uint32_t note) {
 			// block.set_bundled_outputs(rank->side, rank->redstone.data());
 		}
 	}
+	end_profiling();
 }
 
 void Instrument::stop_note(uint32_t note) {
+	start_profiling();
 	for (uint32_t i = 0; i < ranks.size(); i++) {
 		Rank *rank = &ranks[i];
 		if (rank->low_key <= note && note <= rank->high_key) {
@@ -141,13 +153,16 @@ void Instrument::stop_note(uint32_t note) {
 			// block.set_bundled_outputs(rank->side, rank->redstone.data());
 		}
 	}
+	end_profiling();
 }
 
 void Instrument::stop_all_notes() {
+	start_profiling();
 	for (uint32_t i = 0; i < ranks.size(); i++) {
 		Rank *rank = &ranks[i];
 		rank->redstone = {0};
 		rank->dirty = true;
 		// block.set_bundled_outputs(rank.side, rank.redstone.data());
 	}
+	end_profiling();
 }

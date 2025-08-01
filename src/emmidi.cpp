@@ -1,4 +1,5 @@
 #include "emmidi.hpp"
+#include "global.hpp"
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -7,6 +8,7 @@
 enum class Parsing_type { instrument = 0, type, time, note };
 
 std::vector<emmidi_track> parse_emmidi_file(const char *file_path) {
+	start_profiling();
 	std::ifstream file(file_path);
 	std::string line;
 	std::vector<emmidi_track> tracks;
@@ -65,5 +67,6 @@ std::vector<emmidi_track> parse_emmidi_file(const char *file_path) {
 			tracks.push_back(track);
 		}
 	}
+	end_profiling();
 	return tracks;
 }
