@@ -10,3 +10,5 @@ compile_commands.json
 devices.py
 rootfs.cramfs
 tttt.musl
+cross
+tt/valgrind-riscv64

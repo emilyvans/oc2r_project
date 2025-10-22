@@ -3,6 +3,7 @@
 #include "emmidi.hpp"
 #include "global.hpp"
 #include "instrument.hpp"
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -140,7 +141,8 @@ void terminate(int signal) {
 	// log_file << "time in gen: " << prof.gen << "ms\n";
 	// log_file << "time in search events: " << time_search_event << "ms\n\n";
 	std::ofstream csv_file;
-	csv_file.open("output.csv");
+	std::remove("output.csv");
+	csv_file.open("output.csv", std::fstream::trunc);
 	csv_file << "function;time in ms;call count\n";
 	for (const std::pair<std::string, Profile> profile_pair : prof) {
 		double total_time = 0;
@@ -156,7 +158,7 @@ void terminate(int signal) {
 
 		std::stringstream stringstream;
 
-		stringstream << "time in \"" << profile.function_name << "\" in"
+		stringstream << "time in \"" << profile.function_name << "\" in "
 					 << profile.file_name << ":" << profile.line_number << " = "
 					 << total_time << "ms in " << count << " calls\n";
 		log_file << stringstream.str();

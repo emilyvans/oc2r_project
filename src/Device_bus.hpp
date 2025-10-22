@@ -18,12 +18,13 @@ public:
 	void refresh_device_list();
 	std::string get_id_from_name(std::string name);
 
-	std::optional<class Generic_device> get_device(std::string id);
-	std::optional<class Redstone_relay_block>
+	std::optional<Generic_device> get_device(std::string id);
+	std::optional<Redstone_relay_block>
 	get_redstone_relay_block(std::string id);
+	std::optional<File_import_export> get_file_import_export(std::string id);
 
 private:
-	void send(const std::string &data);
+	void send(std::string data);
 
 	cJSON *read();
 
@@ -31,7 +32,7 @@ public:
 	std::vector<Generic_device> m_devices;
 
 private:
-	FILE *m_bus;
+	int m_bus_fd;
 	std::string path;
 	friend std::unique_ptr<Device_bus> open_device_bus(const char *bus_path);
 	friend class Generic_device;

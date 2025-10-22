@@ -2,6 +2,7 @@
 #include "cJSON.h"
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -71,4 +72,26 @@ public:
 
 public:
 	void set_bundled_outputs(Side side, uint32_t outputs[16]);
+};
+
+class File_import_export : protected Generic_device {
+	File_import_export(Device_bus &bus, std::string id,
+	                   std::vector<std::string> names)
+		: Generic_device(bus, id, names) {};
+	friend class Device_bus;
+
+public:
+	struct Imported_file_info {
+		std::string name;
+		double size;
+	};
+
+public:
+	void begin_export_file(std::string name);
+	void write_export_file(std::vector<uint8_t> data);
+	void finish_export_file();
+	bool request_import_file();
+	Imported_file_info begin_import_file();
+	std::optional<std::vector<uint8_t>> read_import_file();
+	void reset();
 };

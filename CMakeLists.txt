@@ -1,23 +1,27 @@
 cmake_minimum_required(VERSION 4.0.1)
 
-set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-Ofast -g" CACHE STRING "")
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O3 -g" CACHE STRING "")
 set(RAPIDJSON_HAS_STDSTRING on)
 
 project(test_poj)
 
-set(SOURCES
-    ./vendor/cJSON/cJSON.c
-    ./src/main.cpp
+set(HAL_SOURCES 
+	./vendor/cJSON/cJSON.c
     ./src/Device.cpp
     ./src/Device_bus.cpp
     ./src/instrument.cpp
-    ./src/emmidi.cpp
     ./src/global.cpp
 )
 
-add_compile_definitions(ENABLE_PROFILING)
+set(SOURCES
+    ./src/main.cpp
+    ./src/emmidi.cpp
+)
 
-add_executable(test ${SOURCES})
+#add_compile_definitions(ENABLE_PROFILING)
+
+add_executable(test ${SOURCES} ${HAL_SOURCES})
+add_executable(fimex ./src/main_fimex.cpp ${HAL_SOURCES})
 
 
 #foreach(source_file ${SOURCES})
@@ -33,3 +37,5 @@ add_executable(test ${SOURCES})
 
 target_include_directories(test PRIVATE vendor/rapidjson/include)
 target_include_directories(test PRIVATE vendor/cJSON/)
+target_include_directories(fimex PRIVATE vendor/rapidjson/include)
+target_include_directories(fimex PRIVATE vendor/cJSON/)

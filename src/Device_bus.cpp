@@ -1,13 +1,16 @@
 #include "Device_bus.hpp"
 #include "Device.hpp"
+#include "cJSON.h"
 #include "global.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <fcntl.h>
 #include <iostream>
 #include <memory>
 #include <sys/types.h>
 #include <termios.h>
+#include <unistd.h>
 #include <vector>
 
 void Device_bus::refresh_device_list() {
@@ -40,7 +43,7 @@ void Device_bus::refresh_device_list() {
 	cJSON_Delete(json);
 	end_profiling();
 }
-
+// returns the first argument if device not found
 std::string Device_bus::get_id_from_name(std::string name) {
 	start_profiling();
 	for (Generic_device device : m_devices) {
@@ -52,7 +55,7 @@ std::string Device_bus::get_id_from_name(std::string name) {
 		}
 	}
 	end_profiling();
-	return "";
+	return name;
 }
 
 std::optional<Generic_device> Device_bus::get_device(std::string id) {
@@ -70,9 +73,10 @@ std::optional<Generic_device> Device_bus::get_device(std::string id) {
 std::optional<Redstone_relay_block>
 Device_bus::get_redstone_relay_block(const std::string id) {
 	start_profiling();
+	bool select_first_of_type = id.empty();
 	for (uint32_t i = 0; i < m_devices.size(); i++) {
 		Generic_device &device = m_devices[i];
-		if (device.id == id) {
+		if (device.id == id || select_first_of_type) {
 			for (std::string name : device.names) {
 				if (name == "oc2r:redstone_interface") {
 					end_profiling();
@@ -85,6 +89,27 @@ Device_bus::get_redstone_relay_block(const std::string id) {
 	end_profiling();
 	return std::nullopt;
 }
+
+std::optional<File_import_export>
+Device_bus::get_file_import_export(std::string id) {
+	start_profiling();
+	bool select_first_of_type = id.empty();
+	for (uint32_t i = 0; i < m_devices.size(); i++) {
+		Generic_device &device = m_devices[i];
+		if (device.id == id || select_first_of_type) {
+			for (std::string name : device.names) {
+				if (name == "file_import_export") {
+					end_profiling();
+					return File_import_export(device.bus, device.id,
+					                          device.names);
+				}
+			}
+		}
+	}
+	end_profiling();
+	return std::nullopt;
+}
+
 /*
 void Device_bus::send(std::string data) {
     if (m_bus == nullptr) {
@@ -153,72 +178,53 @@ cJSON *Device_bus::read() {
 }
 */
 
-void Device_bus::send(const std::string &data) {
+void Device_bus::send(std::string data) {
 	start_profiling();
-	if (!m_bus) {
+	if (!m_bus_fd) {
 		std::cerr << "UART not open\n";
 		std::abort();
 	}
 
 	// Fast path: one write of start + data + end marker
 	const unsigned char marker = 0x00;
-	fwrite(&marker, 1, 1, m_bus);               // Start marker
-	fwrite(data.data(), 1, data.size(), m_bus); // JSON payload
-	fwrite(&marker, 1, 1, m_bus);               // End marker
-
-	fflush(m_bus); // Force transmission over UART
+	data.insert(0, 1, marker);
+	data.push_back(marker);
+	write(m_bus_fd, data.data(), data.size());
 	end_profiling();
 }
 
 cJSON *Device_bus::read() {
 	start_profiling();
-	if (!m_bus)
+	if (!m_bus_fd)
 		return nullptr;
 
-	const size_t max_size = 65536; // Max JSON message size (64 KB)
-	char *buffer = static_cast<char *>(alloca(max_size)); // Stack allocation
-	size_t len = 0;
+	const size_t max_size = 4098;
+	char *buffer = static_cast<char *>(alloca(max_size));
+	char marker;
 
-	// 1. Wait for start marker (0x00)
-	int c;
-	do {
-		c = fgetc(m_bus);
-		if (c == EOF)
-			return nullptr; // Connection closed or error
-	} while (c != 0x00);
-
-	// 2. Read until end marker (0x00)
-	while ((c = fgetc(m_bus)) != EOF && c != 0x00) {
-		if (len + 1 >= max_size) {
-			std::cerr << "UART frame too long\n";
-			return nullptr;
-		}
-		buffer[len++] = static_cast<char>(c);
-	}
-
-	// 3. Null-terminate for cJSON
-	buffer[len] = '\0';
+	::read(m_bus_fd, &marker, 1);
+	size_t len = ::read(m_bus_fd, buffer, max_size);
+	// std::cout << buffer << "\n";
+	cJSON *result = cJSON_Parse(buffer);
 	end_profiling();
 
 	// 4. Parse JSON
-	return cJSON_Parse(buffer); // This is the only expensive part
+	return result; // This is the only expensive part
 }
 
 std::unique_ptr<Device_bus> open_device_bus(const char *bus_path) {
 	start_profiling();
-	FILE *bus = fopen(bus_path, "rb+");
-	if (bus == NULL) {
+	int fd = open(bus_path, O_RDWR);
+	if (fd < 0) {
 		std::cout << "could't open file: " << bus_path << "\n";
 		return nullptr;
 	}
-	int fd = fileno(bus);
 	struct termios tcattr;
 	tcgetattr(fd, &tcattr);
 	cfmakeraw(&tcattr);
 	tcsetattr(fd, TCSANOW, &tcattr);
-	setvbuf(bus, nullptr, _IOFBF, 4096);
 	std::unique_ptr<Device_bus> device_bus = std::make_unique<Device_bus>();
-	device_bus->m_bus = bus;
+	device_bus->m_bus_fd = fd;
 	device_bus->path = bus_path;
 	device_bus->refresh_device_list();
 	end_profiling();
